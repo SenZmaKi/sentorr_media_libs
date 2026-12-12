@@ -1,0 +1,250 @@
+name: Build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    container: ubuntu:22.04
+    timeout-minutes: 120
+    steps:
+      - name: Install git
+        shell: sh
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          git config --global --add safe.directory '*'
+          linux/install-deps.sh
+
+      - uses: actions/cache@v4
+        with:
+          path: work/src
+          key: linux-src-${{ hashFiles('versions.env') }}
+
+      - name: Build
+        run: linux/build.sh work dist/sentorr-media-libs-linux-${{ matrix.arch }}.tar.gz
+
+      - name: Verify
+        run: |
+          mkdir -p check && tar -C check -xzf dist/sentorr-media-libs-linux-${{ matrix.arch }}.tar.gz
+          lib=check/sentorr-media-libs/lib
+          ldd "$lib/libmpv.so.2" | tee ldd.txt
+          if grep 'not found' ldd.txt; then exit 1; fi
+          if grep -E 'lib(av|sw)[a-z]+\.so' ldd.txt | grep -v "$(cd "$lib" && pwd)"; then
+            echo "libmpv resolves FFmpeg outside the prefix"; exit 1
+          fi
+          . ./versions.env
+          python3 verify/verify_libs.py linux "$lib" "$FFMPEG_TAG"
+          PKG_CONFIG_PATH="$PWD/$lib/pkgconfig" pkg-config --cflags --libs mpv
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: brew install meson ninja nasm pkgconf
+
+      - uses: actions/cache@v4
+        with:
+          path: work/src
+          key: macos-src-${{ hashFiles('versions.env') }}
+
+      - name: Build
+        run: macos/build.sh work dist/sentorr-media-libs-macos-universal.tar.gz
+
+      - name: Verify
+        run: |
+          . ./versions.env
+          mkdir -p check/frameworks && tar -C check -xzf dist/sentorr-media-libs-macos-universal.tar.gz
+          for xc in check/xcframeworks/*.xcframework; do
+            cp -R "$xc"/macos-arm64_x86_64/*.framework check/frameworks/
+          done
+          for fw in check/frameworks/*.framework; do
+            name=$(basename "$fw" .framework)
+            otool -l "$fw/$name" | grep -A3 LC_BUILD_VERSION | grep -q "minos $MACOS_DEPLOYMENT_TARGET" || { echo "$name: wrong minos"; exit 1; }
+          done
+          /usr/bin/python3 verify/verify_libs.py macos check/frameworks "$FFMPEG_TAG"
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            arch -x86_64 /usr/bin/python3 verify/verify_libs.py macos check/frameworks "$FFMPEG_TAG"
+          else
+            echo "::warning::Rosetta unavailable; x86_64 slice was not loaded"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: dist/*
+
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            optional: false
+          - arch: aarch64
+            optional: true
+    runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.optional }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends meson ninja-build nasm pkg-config cmake zip
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            work/src
+            work/llvm-mingw
+          key: windows-src-${{ hashFiles('versions.env') }}
+
+      - name: Build
+        run: windows/build.sh ${{ matrix.arch }} work dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: dist/*
+
+  windows-verify:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: windows-2025
+            optional: false
+          - arch: aarch64
+            runner: windows-11-arm
+            optional: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: dist
+
+      - name: Verify
+        shell: bash
+        run: |
+          . ./versions.env
+          mkdir check && unzip -q dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip -d check
+          ls check check/include
+          python verify/verify_libs.py windows check "$FFMPEG_TAG"
+
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends autoconf automake libtool gperf \
+            nasm meson ninja-build pkg-config zip
+
+      - name: Build
+        run: android/build.sh ${{ matrix.abi }} work dist/sentorr-media-libs-android-${{ matrix.abi }}.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.abi }}
+          path: dist/*
+
+  release:
+    needs: [linux, macos, windows, windows-verify, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Collect assets
+        run: |
+          mkdir release
+          find artifacts -type f -exec cp {} release/ \;
+          for required in linux-x86_64.tar.gz linux-aarch64.tar.gz macos-universal.tar.gz \
+            windows-x86_64.zip android-arm64-v8a.jar android-armeabi-v7a.jar android-x86_64.jar; do
+            test -f "release/sentorr-media-libs-$required" || { echo "missing $required"; exit 1; }
+          done
+          (cd release && sha256sum sentorr-media-libs-* > SHA256SUMS.txt)
+          ls -l release
+          cat release/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "libmpv and shared FFmpeg for Sentorr, built from this repository at ${GITHUB_SHA}."
+            echo "GPL-3.0-or-later. Corresponding source: this tag plus the pinned upstream revisions below."
+            echo
+            echo '```'
+            grep -E '^[A-Z0-9_]+=' versions.env
+            echo '```'
+            echo
+            echo "Archive sizes:"
+            echo
+            (cd release && for f in sentorr-media-libs-*; do echo "- \`$f\`: $(du -h "$f" | cut -f1)"; done)
+          } > notes.md
+          flags=()
+          [[ "$TAG" == *-pre* ]] && flags+=(--prerelease)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --verify-tag "${flags[@]}"
+          fi
