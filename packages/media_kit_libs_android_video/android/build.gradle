@@ -1,0 +1,101 @@
+import java.io.File
+import java.nio.file.Files
+import java.security.MessageDigest
+
+group 'com.alexmercerind.media_kit_libs_android_video'
+version '1.0'
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.13.0'
+    }
+}
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+android {
+    // Conditional for compatibility with AGP <4.2.
+    if (project.android.hasProperty("namespace")) {
+        namespace 'com.alexmercerind.media_kit_libs_android_video'
+    }
+
+    compileSdkVersion 36
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    defaultConfig {
+        minSdkVersion 16
+    }
+
+    dependencies {
+        implementation fileTree(dir: "$buildDir/output", include: "*.jar")
+    }
+}
+
+// Sentorr: libmpv + shared FFmpeg from https://github.com/SenZmaKi/sentorr_media_libs.
+// scripts/update_packages.sh rewrites the release tag and checksums.
+def sentorrMediaLibsTag = "v0.1.0-pre.1"
+def sentorrMediaLibsJars = [
+    "arm64-v8a": "0000000000000000000000000000000000000000000000000000000000000000",
+    "armeabi-v7a": "0000000000000000000000000000000000000000000000000000000000000000",
+    "x86_64": "0000000000000000000000000000000000000000000000000000000000000000",
+]
+
+task downloadDependencies(type: Exec) {
+        // Delete previously created /output subdirectory.
+
+        def outputDir = file("$buildDir/output")
+        if (outputDir.exists()) {
+            outputDir.deleteDir()
+        }
+        outputDir.mkdirs()
+
+        def sha256 = { File f ->
+            MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(f.toPath())).encodeHex().toString()
+        }
+
+        // Download each ABI's jar (lib/<abi>/*.so) & verify its SHA-256 checksum.
+        sentorrMediaLibsJars.each { abi, expected ->
+            def name = "sentorr-media-libs-android-${abi}.jar"
+            def url = "https://github.com/SenZmaKi/sentorr_media_libs/releases/download/${sentorrMediaLibsTag}/${name}"
+            def destFile = file("$buildDir/${sentorrMediaLibsTag}/${name}")
+            if (destFile.exists() && sha256(destFile) != expected) {
+                destFile.delete()
+                println "SHA-256 mismatch. File deleted: ${destFile}"
+            }
+
+            if (!destFile.exists()) {
+                destFile.parentFile.mkdirs()
+                println "Downloading file from: ${url}"
+                destFile.withOutputStream { os ->
+                    os << new URL(url).openStream()
+                }
+                if (sha256(destFile) != expected) {
+                    destFile.delete()
+                    throw new GradleException("SHA-256 verification failed for ${url}")
+                }
+            }
+
+            copy {
+                from destFile
+                into outputDir
+            }
+        }
+}
+
+assemble.dependsOn(downloadDependencies)
