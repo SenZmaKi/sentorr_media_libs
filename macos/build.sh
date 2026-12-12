@@ -93,11 +93,15 @@ EOF
 		-Ddemos=false -Dtests=false
 	pc_flatten "$PREFIX/lib/pkgconfig/libplacebo.pc" "-lc++"
 
+	# mpv 0.42's Cocoa layer (needed for gl-cocoa and VideoToolbox GL interop)
+	# is bridged through Swift; -target makes the Swift part match the arch.
 	log "[$arch] mpv"
 	meson_install "$SRC/mpv" "$BUILD/mpv" --cross-file "$cross" --default-library=shared \
 		"${MPV_COMMON_ARGS[@]}" \
 		-Dcocoa=enabled -Dgl=enabled -Dgl-cocoa=enabled -Dvideotoolbox-gl=enabled \
-		-Dcoreaudio=enabled -Dswift-build=disabled -Dvulkan=disabled -Dvideotoolbox-pl=disabled
+		-Dcoreaudio=enabled -Dvulkan=disabled -Dvideotoolbox-pl=disabled \
+		-Dswift-build=enabled -Dswift-flags="-target $arch-apple-macos$MACOS_DEPLOYMENT_TARGET" \
+		-Dmacos-cocoa-cb=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled
 }
 
 build_arch arm64

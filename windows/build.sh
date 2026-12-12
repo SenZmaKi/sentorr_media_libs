@@ -50,6 +50,12 @@ dlltool = 'llvm-dlltool'
 pkg-config = 'pkg-config'
 nasm = 'nasm'
 
+[built-in options]
+c_args = ['-I$PREFIX/include']
+cpp_args = ['-I$PREFIX/include']
+c_link_args = ['-L$PREFIX/lib']
+cpp_link_args = ['-L$PREFIX/lib']
+
 [host_machine]
 system = 'windows'
 cpu_family = '$ARCH'

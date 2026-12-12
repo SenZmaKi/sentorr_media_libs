@@ -123,7 +123,8 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends meson ninja-build nasm pkg-config cmake zip
+          sudo apt-get install -y --no-install-recommends ninja-build nasm pkg-config cmake zip
+          pipx install meson
 
       - uses: actions/cache@v6
         with:
@@ -184,7 +185,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends autoconf automake libtool gperf \
-            nasm meson ninja-build pkg-config zip
+            nasm ninja-build pkg-config zip
+          pipx install meson
 
       - name: Build
         run: android/build.sh ${{ matrix.abi }} work dist/sentorr-media-libs-android-${{ matrix.abi }}.jar

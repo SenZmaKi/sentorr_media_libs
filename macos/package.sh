@@ -30,6 +30,10 @@ for lib in "${LIBS[@]}"; do
 		dep_name=$(framework_name "$dep_lib")
 		install_name_tool -change "$dep" "@rpath/$dep_name.framework/Versions/A/$dep_name" "$bin"
 	done
+	# Drop build-host rpaths (mpv's Swift link adds the toolchain's library dir).
+	otool -l "$bin" | awk '$1 == "path" {print $2}' | sort -u | while read -r rpath; do
+		case "$rpath" in /usr/lib/* | @*) ;; *) install_name_tool -delete_rpath "$rpath" "$bin" ;; esac
+	done
 	install_name_tool -add_rpath "@loader_path/../../.." "$bin"
 	strip -x "$bin"
 	cat >"$dir/Versions/A/Resources/Info.plist" <<PLIST
@@ -63,7 +67,9 @@ for lib in "${LIBS[@]}"; do
 	[[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || die "$name is not universal ($archs)"
 	echo "$name [$archs]:"
 	otool -L "$bin" | awk 'NR > 1 && $1 !~ /:$/ {print "  " $1}' | sort -u
-	otool -L "$bin" | grep -E "$WORK|/opt/homebrew|/usr/local" && die "$name links a build-host path"
+	if otool -l "$bin" | grep -E "$WORK|/opt/homebrew|/usr/local|/Applications/|/Library/Developer"; then
+		die "$name references a build-host path"
+	fi
 	codesign --verify --strict "$FRAMEWORKS/$name.framework"
 	xcodebuild -create-xcframework -framework "$FRAMEWORKS/$name.framework" \
 		-output "$STAGE/$name.xcframework" >/dev/null
