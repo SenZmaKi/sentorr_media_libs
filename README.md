@@ -37,6 +37,19 @@ a clone does not resolve to the pinned commit. Android's remaining dependencies
 (fontconfig, libxml2, libunibreak) are pinned in
 [`android/buildscripts/include/depinfo.sh`](android/buildscripts/include/depinfo.sh).
 
+### Patches
+
+[`patches/mpv/`](patches/mpv) holds source patches applied on top of the pinned
+mpv tag (committed in the build tree with a fixed identity, so mpv reports a
+deterministic `v0.42.0-1-g<hash>` version):
+
+- `0001-mac-build-view-without-vulkan.patch`: mpv 0.42.0's macOS view
+  references the Vulkan-only `MetalLayer`; guard it so Cocoa/Swift builds
+  without Vulkan.
+
+On macOS, Swift auto-links the SDK's `libhvf.dylib`; libmpv weak-links it so it
+still loads on macOS 12.
+
 ## Release assets
 
 Each `v*` tag publishes a GitHub release (`-pre` tags are prereleases) with
