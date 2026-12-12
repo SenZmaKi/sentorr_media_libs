@@ -21,7 +21,7 @@ meson setup $build --cross-file "$prefix_dir"/crossfile.txt \
 	--default-library shared \
 	-Diconv=disabled -D{lua,javascript,libcurl,libavdevice}=disabled \
 	-Dlibmpv=true -Dcplayer=false -Dgpl=true \
-	-Dmanpage-build=disabled -Dc_link_args="-Wl,--exclude-libs,ALL"
+	-Dmanpage-build=disabled -Dc_link_args="$LDFLAGS -Wl,--exclude-libs,ALL"
 
 ninja -C $build -j$cores
 if [ -f $build/libmpv.a ]; then

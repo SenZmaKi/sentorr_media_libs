@@ -32,14 +32,14 @@ jobs:
         shell: sh
         run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
           git config --global --add safe.directory '*'
           linux/install-deps.sh
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: work/src
           key: linux-src-${{ hashFiles('versions.env') }}
@@ -60,7 +60,7 @@ jobs:
           python3 verify/verify_libs.py linux "$lib" "$FFMPEG_TAG"
           PKG_CONFIG_PATH="$PWD/$lib/pkgconfig" pkg-config --cflags --libs mpv
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*
@@ -69,12 +69,12 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: brew install meson ninja nasm pkgconf
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: work/src
           key: macos-src-${{ hashFiles('versions.env') }}
@@ -100,7 +100,7 @@ jobs:
             echo "::warning::Rosetta unavailable; x86_64 slice was not loaded"
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-universal
           path: dist/*
@@ -118,14 +118,14 @@ jobs:
     continue-on-error: ${{ matrix.optional }}
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends meson ninja-build nasm pkg-config cmake zip
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             work/src
@@ -135,7 +135,7 @@ jobs:
       - name: Build
         run: windows/build.sh ${{ matrix.arch }} work dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: dist/*
@@ -155,9 +155,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.optional }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: windows-${{ matrix.arch }}
           path: dist
@@ -178,7 +178,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -189,7 +189,7 @@ jobs:
       - name: Build
         run: android/build.sh ${{ matrix.abi }} work dist/sentorr-media-libs-android-${{ matrix.abi }}.jar
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-${{ matrix.abi }}
           path: dist/*
@@ -200,9 +200,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -218,7 +218,7 @@ jobs:
           ls -l release
           cat release/SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: release/*
