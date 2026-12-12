@@ -67,7 +67,7 @@ endfunction()
 # scripts/update_packages.sh rewrites the release tag and checksum.
 set(SENTORR_MEDIA_LIBS_TAG "v0.1.0-pre.1")
 set(LIBMPV "sentorr-media-libs-windows-x86_64.zip")
-set(LIBMPV_SHA256 "0000000000000000000000000000000000000000000000000000000000000000")
+set(LIBMPV_SHA256 "5d30bed97c221cb9a9b271e7c6519d1b95708bd4fc48f9f26f6d391bdb60f0b0")
 set(LIBMPV_URL "https://github.com/SenZmaKi/sentorr_media_libs/releases/download/${SENTORR_MEDIA_LIBS_TAG}/${LIBMPV}")
 
 set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/sentorr-media-libs-${SENTORR_MEDIA_LIBS_TAG}-${LIBMPV}")
