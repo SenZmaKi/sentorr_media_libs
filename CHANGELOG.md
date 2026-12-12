@@ -1,0 +1,9 @@
+# Changelog
+
+## 0.1.0-pre.1
+
+- First prerelease: mpv v0.42.0, FFmpeg n9.1 (shared), libplacebo v7.387.0,
+  dav1d 1.5.5, libass 0.17.5, GPL.
+- Windows x86_64 (arm64 best-effort), macOS universal, Linux x86_64/aarch64,
+  Android arm64-v8a/armeabi-v7a/x86_64.
+- Forked `media_kit_libs_*` packages pointing at these releases.
