@@ -24,7 +24,7 @@ for lib in "${LIBS[@]}"; do
 	lipo -create "$(realpath "$WORK/prefix-arm64/lib/lib$lib.dylib")" \
 		"$(realpath "$WORK/prefix-x86_64/lib/lib$lib.dylib")" -output "$bin"
 	install_name_tool -id "@rpath/$name.framework/Versions/A/$name" "$bin"
-	otool -L "$bin" | awk 'NR > 1 && $1 !~ /:$/ {print $1}' | sort -u | while read -r dep; do
+	otool -L "$bin" | awk '$0 !~ /:$/ {print $1}' | sort -u | while read -r dep; do
 		dep_lib=$(basename "$dep" | sed -nE 's/^lib(mpv|avcodec|avformat|avutil|avfilter|swresample|swscale)\..*dylib$/\1/p')
 		[ -n "$dep_lib" ] && [ "$dep_lib" != "$lib" ] || continue
 		dep_name=$(framework_name "$dep_lib")
@@ -66,8 +66,8 @@ for lib in "${LIBS[@]}"; do
 	archs=$(lipo -archs "$bin")
 	[[ "$archs" == *arm64* && "$archs" == *x86_64* ]] || die "$name is not universal ($archs)"
 	echo "$name [$archs]:"
-	otool -L "$bin" | awk 'NR > 1 && $1 !~ /:$/ {print "  " $1}' | sort -u
-	if otool -l "$bin" | grep -E "$WORK|/opt/homebrew|/usr/local|/Applications/|/Library/Developer"; then
+	otool -L "$bin" | awk '$0 !~ /:$/ {print "  " $1}' | sort -u
+	if otool -l "$bin" | grep -v ':$' | grep -E "$WORK|/opt/homebrew|/usr/local|/Applications/|/Library/Developer"; then
 		die "$name references a build-host path"
 	fi
 	codesign --verify --strict "$FRAMEWORKS/$name.framework"

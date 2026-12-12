@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      platforms:
+        description: "Space-separated subset of: linux macos windows android (default: all)"
+        required: false
+        default: "linux macos windows android"
 
 defaults:
   run:
@@ -16,6 +21,7 @@ concurrency:
 
 jobs:
   linux:
+    if: contains(github.event.inputs.platforms || 'linux macos windows android', 'linux')
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +72,7 @@ jobs:
           path: dist/*
 
   macos:
+    if: contains(github.event.inputs.platforms || 'linux macos windows android', 'macos')
     runs-on: macos-15
     timeout-minutes: 180
     steps:
@@ -106,6 +113,7 @@ jobs:
           path: dist/*
 
   windows:
+    if: contains(github.event.inputs.platforms || 'linux macos windows android', 'windows')
     strategy:
       fail-fast: false
       matrix:
@@ -172,6 +180,7 @@ jobs:
           python verify/verify_libs.py windows check "$FFMPEG_TAG"
 
   android:
+    if: contains(github.event.inputs.platforms || 'linux macos windows android', 'android')
     strategy:
       fail-fast: false
       matrix:
@@ -198,6 +207,7 @@ jobs:
 
   release:
     needs: [linux, macos, windows, windows-verify, android]
+    if: github.event.inputs.platforms == '' || github.event.inputs.platforms == 'linux macos windows android'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

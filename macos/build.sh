@@ -41,9 +41,9 @@ pkg-config = 'pkg-config'
 nasm = 'nasm'
 
 [built-in options]
-c_link_args = ['-Wl,-headerpad_max_install_names']
-cpp_link_args = ['-Wl,-headerpad_max_install_names']
-objc_link_args = ['-Wl,-headerpad_max_install_names']
+c_link_args = ['-Wl,-headerpad_max_install_names', '-Wl,-dead_strip_dylibs']
+cpp_link_args = ['-Wl,-headerpad_max_install_names', '-Wl,-dead_strip_dylibs']
+objc_link_args = ['-Wl,-headerpad_max_install_names', '-Wl,-dead_strip_dylibs']
 
 [host_machine]
 system = 'darwin'
