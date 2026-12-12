@@ -1,0 +1,9 @@
+/work/
+/dist/
+/check/
+android/buildscripts/deps/
+android/buildscripts/prefix/
+android/buildscripts/sdk/
+.DS_Store
+.dart_tool/
+pubspec.lock
