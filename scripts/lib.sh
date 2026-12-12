@@ -17,9 +17,9 @@ git_fetch() {
 		log "Cloning $url@$tag"
 		git -c advice.detachedHead=false clone --depth 1 --branch "$tag" "$@" "$url" "$dir"
 	fi
-	local head
-	head=$(git -C "$dir" rev-parse HEAD)
-	[ "$head" = "$commit" ] || die "$dir is at $head, expected $commit ($tag)"
+	local pinned
+	pinned=$(git -C "$dir" rev-parse "refs/tags/$tag^{commit}")
+	[ "$pinned" = "$commit" ] || die "$tag in $dir is $pinned, expected $commit"
 }
 
 # apply_patches <dir> <name>: applies patches/<name>/*.patch once.
@@ -32,6 +32,11 @@ apply_patches() {
 		fi
 		log "Applying $(basename "$patch")"
 		git -C "$dir" apply "$patch"
+		# Commit with a fixed identity and date so the version string is
+		# deterministic (e.g. v0.42.0-1-g<hash>) rather than "-dirty".
+		GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z \
+			git -C "$dir" -c user.name=sentorr_media_libs -c user.email=noreply@invalid \
+			commit -qam "sentorr: $(basename "$patch" .patch)"
 	done
 }
 

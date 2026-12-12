@@ -70,6 +70,9 @@ for lib in "${LIBS[@]}"; do
 	if otool -l "$bin" | grep -v ':$' | grep -E "$WORK|/opt/homebrew|/usr/local|/Applications/|/Library/Developer"; then
 		die "$name references a build-host path"
 	fi
+	if otool -l "$bin" | grep -A2 'cmd LC_LOAD_DYLIB$' | grep -q 'name /usr/lib/libhvf'; then
+		die "$name hard-links libhvf.dylib, which macOS $MACOS_DEPLOYMENT_TARGET lacks"
+	fi
 	codesign --verify --strict "$FRAMEWORKS/$name.framework"
 	xcodebuild -create-xcframework -framework "$FRAMEWORKS/$name.framework" \
 		-output "$STAGE/$name.xcframework" >/dev/null

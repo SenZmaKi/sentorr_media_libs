@@ -95,13 +95,17 @@ EOF
 
 	# mpv 0.42's Cocoa layer (needed for gl-cocoa and VideoToolbox GL interop)
 	# is bridged through Swift; -target makes the Swift part match the arch.
+	# Swift auto-links SDK libraries newer than the deployment target
+	# (libhvf); weak-link it so libmpv still loads on macOS 12.
+	local mpv_link="-Wl,-headerpad_max_install_names -Wl,-dead_strip_dylibs -Wl,-weak-lhvf"
 	log "[$arch] mpv"
 	meson_install "$SRC/mpv" "$BUILD/mpv" --cross-file "$cross" --default-library=shared \
 		"${MPV_COMMON_ARGS[@]}" \
 		-Dcocoa=enabled -Dgl=enabled -Dgl-cocoa=enabled -Dvideotoolbox-gl=enabled \
 		-Dcoreaudio=enabled -Dvulkan=disabled -Dvideotoolbox-pl=disabled \
 		-Dswift-build=enabled -Dswift-flags="-target $arch-apple-macos$MACOS_DEPLOYMENT_TARGET" \
-		-Dmacos-cocoa-cb=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled
+		-Dmacos-cocoa-cb=disabled -Dmacos-media-player=disabled -Dmacos-touchbar=disabled \
+		-Dc_link_args="$mpv_link" -Dobjc_link_args="$mpv_link"
 }
 
 build_arch arm64

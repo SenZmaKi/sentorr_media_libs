@@ -48,7 +48,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: work/src
-          key: linux-src-${{ hashFiles('versions.env') }}
+          key: linux-src-${{ hashFiles('versions.env', 'scripts/lib.sh', 'patches/**') }}
 
       - name: Build
         run: linux/build.sh work dist/sentorr-media-libs-linux-${{ matrix.arch }}.tar.gz
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: work/src
-          key: macos-src-${{ hashFiles('versions.env') }}
+          key: macos-src-${{ hashFiles('versions.env', 'scripts/lib.sh', 'patches/**') }}
 
       - name: Build
         run: macos/build.sh work dist/sentorr-media-libs-macos-universal.tar.gz
@@ -139,7 +139,7 @@ jobs:
           path: |
             work/src
             work/llvm-mingw
-          key: windows-src-${{ hashFiles('versions.env') }}
+          key: windows-src-${{ hashFiles('versions.env', 'scripts/lib.sh', 'patches/**') }}
 
       - name: Build
         run: windows/build.sh ${{ matrix.arch }} work dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip
