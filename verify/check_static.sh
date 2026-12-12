@@ -18,6 +18,7 @@ exports=(avformat_open_input avcodec_send_packet swr_convert sws_scale av_codec_
 	av_filter_iterate av_version_info mpv_create mpv_render_context_create)
 
 status=0
+mode=$1
 fail() { echo "FAIL: $*"; status=1; }
 
 case "$1" in
@@ -40,7 +41,8 @@ config)
 exports)
 	nm=$2
 	shift 2
-	symbols=$("$nm" -D --defined-only "$@" | awk '{print $NF}')
+	# Versioned ELF exports print as name@@LIBAVFORMAT_NN.
+	symbols=$("$nm" -D --defined-only "$@" | awk '{print $NF}' | sed 's/@.*//')
 	for s in "${exports[@]}"; do
 		grep -qx "$s" <<<"$symbols" || fail "$s not exported"
 	done
@@ -79,5 +81,5 @@ windows)
 	;;
 esac
 
-[ $status -eq 0 ] && echo "$1 checks passed"
+[ $status -eq 0 ] && echo "$mode checks passed"
 exit $status

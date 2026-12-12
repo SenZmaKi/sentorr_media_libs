@@ -67,7 +67,7 @@ done
 "$REPO_ROOT/verify/check_static.sh" android "$LLVM/llvm-readelf" "$LIBDIR"/*.so
 "$REPO_ROOT/verify/check_static.sh" exports "$LLVM/llvm-nm" \
 	"$LIBDIR"/lib{mpv,avcodec,avformat,avutil,avfilter,swresample,swscale}.so
-"$LLVM/llvm-nm" -D --defined-only "$LIBDIR/libavcodec.so" | grep -q ' av_jni_set_java_vm$' ||
+"$LLVM/llvm-nm" -D --defined-only "$LIBDIR/libavcodec.so" | grep -qE ' av_jni_set_java_vm(@|$)' ||
 	die "libavcodec.so does not export av_jni_set_java_vm"
 
 mkdir -p "$(dirname "$OUT")"
