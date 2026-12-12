@@ -167,7 +167,7 @@ jobs:
         shell: bash
         run: |
           . ./versions.env
-          mkdir check && unzip -q dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip -d check
+          python -m zipfile -e dist/sentorr-media-libs-windows-${{ matrix.arch }}.zip check
           ls check check/include
           python verify/verify_libs.py windows check "$FFMPEG_TAG"
 

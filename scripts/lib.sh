@@ -22,6 +22,19 @@ git_fetch() {
 	[ "$head" = "$commit" ] || die "$dir is at $head, expected $commit ($tag)"
 }
 
+# apply_patches <dir> <name>: applies patches/<name>/*.patch once.
+apply_patches() {
+	local dir=$1 name=$2 patch
+	for patch in "$REPO_ROOT/patches/$name"/*.patch; do
+		[ -e "$patch" ] || continue
+		if git -C "$dir" apply --reverse --check "$patch" 2>/dev/null; then
+			continue
+		fi
+		log "Applying $(basename "$patch")"
+		git -C "$dir" apply "$patch"
+	done
+}
+
 # git_fetch_commit <dir> <url> <commit>: for sources without release tags.
 git_fetch_commit() {
 	local dir=$1 url=$2 commit=$3
@@ -53,6 +66,7 @@ fetch_common_sources() {
 	mkdir -p "$src"
 	git_fetch "$src/ffmpeg" https://github.com/FFmpeg/FFmpeg.git "$FFMPEG_TAG" "$FFMPEG_COMMIT"
 	git_fetch "$src/mpv" https://github.com/mpv-player/mpv.git "$MPV_TAG" "$MPV_COMMIT"
+	apply_patches "$src/mpv" mpv
 	git_fetch "$src/libplacebo" https://code.videolan.org/videolan/libplacebo.git \
 		"$LIBPLACEBO_TAG" "$LIBPLACEBO_COMMIT" --recursive --shallow-submodules
 	git_fetch "$src/dav1d" https://code.videolan.org/videolan/dav1d.git "$DAV1D_TAG" "$DAV1D_COMMIT"

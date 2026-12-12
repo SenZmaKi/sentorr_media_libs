@@ -68,5 +68,6 @@ git_fetch libplacebo https://code.videolan.org/videolan/libplacebo.git "$LIBPLAC
 
 # mpv
 git_fetch mpv https://github.com/mpv-player/mpv.git "$MPV_TAG" "$MPV_COMMIT"
+apply_patches mpv mpv
 
 cd ..
