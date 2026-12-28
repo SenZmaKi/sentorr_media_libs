@@ -1,0 +1,34 @@
+diff --git a/video/out/opengl/utils.c b/video/out/opengl/utils.c
+--- a/video/out/opengl/utils.c
++++ b/video/out/opengl/utils.c
+@@ -111,10 +111,26 @@
+     GLenum obj = fbo ? GL_COLOR_ATTACHMENT0 : GL_FRONT;
+     gl->PixelStorei(GL_PACK_ALIGNMENT, 1);
+     gl->ReadBuffer(obj);
+-    // reading by line allows flipping, and avoids stride-related trouble
+-    int y1 = dir > 0 ? 0 : h;
+-    for (int y = 0; y < h; y++)
+-        gl->ReadPixels(0, y, w, 1, format, type, dst + (y1 + dir * y) * dst_stride);
++    int bpp = gl_bytes_per_pixel(format, type);
++    bool tight = bpp > 0 && (int64_t)w * bpp == dst_stride;
++    bool row_length = bpp > 0 && dst_stride > 0 && dst_stride % bpp == 0 &&
++                      dst_stride / bpp >= w &&
++                      (gl->mpgl_caps & MPGL_CAP_ROW_LENGTH);
++
++    // Read the framebuffer in one operation when the destination layout
++    // permits it. Each separate read can stall a mobile GPU.
++    if (dir == 1 && (tight || row_length)) {
++        if (!tight)
++            gl->PixelStorei(GL_PACK_ROW_LENGTH, dst_stride / bpp);
++        gl->ReadPixels(0, 0, w, h, format, type, dst);
++        if (!tight)
++            gl->PixelStorei(GL_PACK_ROW_LENGTH, 0);
++    } else {
++        // Preserve the per-row path for flipped or unsupported strides.
++        int y1 = dir > 0 ? 0 : h - 1;
++        for (int y = 0; y < h; y++)
++            gl->ReadPixels(0, y, w, 1, format, type, dst + (y1 + dir * y) * dst_stride);
++    }
+     gl->PixelStorei(GL_PACK_ALIGNMENT, 4);
+     gl->BindFramebuffer(GL_FRAMEBUFFER, 0);
+     return true;

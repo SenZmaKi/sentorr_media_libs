@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-pre.2
+
+- Read OpenGL screenshots in one GPU operation for compatible frame layouts.
+  This reduces playback stalls during screenshots and credits detection.
+- Retain pixel-identical output, padded-row support and the per-row fallback
+  for unsupported layouts.
+
 ## 0.1.0-pre.1
 
 - First prerelease: mpv v0.42.0, FFmpeg n9.1 (shared), libplacebo v7.387.0,

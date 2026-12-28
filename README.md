@@ -41,11 +41,14 @@ a clone does not resolve to the pinned commit. Android's remaining dependencies
 
 [`patches/mpv/`](patches/mpv) holds source patches applied on top of the pinned
 mpv tag (committed in the build tree with a fixed identity, so mpv reports a
-deterministic `v0.42.0-1-g<hash>` version):
+deterministic `v0.42.0-<patch-count>-g<hash>` version):
 
 - `0001-mac-build-view-without-vulkan.patch`: mpv 0.42.0's macOS view
   references the Vulkan-only `MetalLayer`; guard it so Cocoa/Swift builds
   without Vulkan.
+- `0002-bulk-opengl-framebuffer-readback.patch`: read the full OpenGL
+  framebuffer in one call when the destination layout permits it. This removes
+  repeated GPU synchronization during screenshots and credits frame sampling.
 
 On macOS, Swift auto-links the SDK's `libhvf.dylib`; libmpv weak-links it so it
 still loads on macOS 12.
