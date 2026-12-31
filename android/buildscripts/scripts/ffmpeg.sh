@@ -31,9 +31,11 @@ args=(
 	--enable-{jni,mediacodec,mbedtls,libdav1d,libxml2} --disable-vulkan
 	--disable-static --enable-shared --enable-{gpl,version3}
 
-	# Sentorr: decode only. No encoders, muxers, programs or avdevice.
+	# Sentorr: decode only. No encoders, programs or avdevice, and no muxers
+	# except spdif, which mpv's audio-spdif passthrough writes through.
 	--disable-{stripping,doc,programs}
 	--disable-{muxers,encoders,devices,avdevice}
+	--enable-muxer=spdif
 )
 ../configure "${args[@]}"
 

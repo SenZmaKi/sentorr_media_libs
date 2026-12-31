@@ -11,7 +11,8 @@ Builds Sentorr's libmpv + shared FFmpeg for every platform and forks media_kit's
   platform scripts add only platform-specific flags. Android's copy lives in the
   forked `android/buildscripts/scripts/*.sh`; keep it in step.
 - GPL only: never `--enable-nonfree`. Keep decoders, parsers, demuxers and
-  filters; no encoders, muxers, programs or avdevice.
+  filters; no encoders, programs or avdevice, and no muxers except `spdif`
+  (mpv's `audio-spdif` passthrough).
 - Link third-party dependencies statically into the FFmpeg libraries and libmpv.
   Never bundle GPU driver libraries, libva or libdrm.
 - Every release gate lives in `verify/` and runs in CI; add a gate with any new

@@ -7,6 +7,8 @@
   falls back to software decoding.
 - Android: finish playback when a decoder stops responding at the end of the
   stream.
+- Include FFmpeg's `spdif` muxer so mpv's `audio-spdif` can pass surround audio
+  through to a receiver.
 
 ## 0.1.0-pre.2
 

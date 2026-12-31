@@ -9,7 +9,8 @@ plus forks of media_kit's `media_kit_libs_*` Flutter packages that use them.
   `avfilter`, `swresample`, `swscale`), and libmpv links those exact copies, so
   Dart can load the same files libmpv uses.
 - All decoders, parsers, demuxers and lavfi filters, plus platform hardware
-  decoding, libass and libplacebo. No encoders, muxers, programs or avdevice.
+  decoding, libass and libplacebo. No encoders, programs or avdevice,
+  and no muxers except `spdif`, which mpv needs for `audio-spdif` passthrough.
 - GPL builds: mpv `-Dgpl=true`, FFmpeg `--enable-gpl --enable-version3`, never
   nonfree.
 
@@ -166,7 +167,7 @@ android/build.sh arm64-v8a work dist/sentorr-media-libs-android-arm64-v8a.jar  #
 | Windows | mpv's own `ci/build-mingw64.sh` approach | Cross-build on Linux with prebuilt llvm-mingw (UCRT). The toolchain's runtime import libraries are removed so libc++, libunwind and winpthreads link statically. |
 | macOS | Own scripts (dependency order modelled on IINA's deps-buildscripts, not copied) | Build arm64 natively and x86_64 cross on one runner, `lipo`, rewrite install names, xcframeworks. |
 | Linux | Own script | `ubuntu:22.04` container (glibc 2.35 baseline) on native x86_64 and arm64 runners. |
-| Android | Fork of [mpv-android](https://github.com/mpv-android/mpv-android)'s `buildscripts/` (MIT, see `android/buildscripts/LICENSE.mpv-android`) | Pinned sources, `--disable-avdevice`, no encoders/muxers, libplacebo linked with `c++_static`, `--exclude-libs,ALL`. |
+| Android | Fork of [mpv-android](https://github.com/mpv-android/mpv-android)'s `buildscripts/` (MIT, see `android/buildscripts/LICENSE.mpv-android`) | Pinned sources, `--disable-avdevice`, no encoders, no muxers except `spdif`, libplacebo linked with `c++_static`, `--exclude-libs,ALL`. |
 
 ## Verification gates
 
@@ -180,7 +181,8 @@ CI fails when any of these fail:
   (both slices when Rosetta is available) and Windows, and from FFmpeg's
   generated `codec_list.c`/`filter_list.c` on every platform
   ([`verify/check_static.sh`](verify/check_static.sh)).
-- **Exports and version:** `avformat_open_input`, `avcodec_send_packet`,
+- **Muxers:** `spdif` is present, and no other muxer is compiled in.
+- **Exports and version:** `avformat_open_input`, `av_guess_format`, `avcodec_send_packet`,
   `swr_convert`, `sws_scale` (and others) are exported; FFmpeg reports the
   pinned version; libmpv initializes and reports the bundled FFmpeg.
 - **Android:** every `.so` LOAD segment is 16 KB aligned, nothing needs

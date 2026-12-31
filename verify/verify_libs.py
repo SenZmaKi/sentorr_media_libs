@@ -19,7 +19,7 @@ import sys
 REQUIRED_DECODERS = ["truehd", "mlp", "pgssub", "dca", "eac3", "libdav1d", "hevc"]
 REQUIRED_FILTERS = ["scale", "yadif", "bwdif", "loudnorm", "blackdetect", "silencedetect"]
 REQUIRED_EXPORTS = {
-    "avformat": ["avformat_open_input", "avformat_find_stream_info", "av_read_frame"],
+    "avformat": ["avformat_open_input", "avformat_find_stream_info", "av_read_frame", "av_guess_format"],
     "avcodec": ["avcodec_send_packet", "avcodec_receive_frame", "av_codec_iterate"],
     "swresample": ["swr_convert", "swr_alloc_set_opts2"],
     "swscale": ["sws_scale", "sws_getContext"],
@@ -105,6 +105,12 @@ def main():
     avcodec.avcodec_find_encoder_by_name.restype = ctypes.c_void_p
     if avcodec.avcodec_find_encoder_by_name(b"aac"):
         fail("encoders are enabled")
+    # mpv's audio-spdif passthrough finds this muxer by name.
+    avformat = libs["avformat"]
+    avformat.av_guess_format.restype = ctypes.c_void_p
+    avformat.av_guess_format.argtypes = [ctypes.c_char_p] * 3
+    if not avformat.av_guess_format(b"spdif", None, None):
+        fail("muxer spdif missing")
 
     mpv = libs["mpv"]
     mpv.mpv_client_api_version.restype = ctypes.c_ulong

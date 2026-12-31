@@ -2,7 +2,8 @@
 # Static release gates for binaries that cannot run on the build host.
 #
 #   check_static.sh config <ffmpeg build dir>
-#       Required decoders/filters are compiled in (codec_list.c, filter_list.c).
+#       Required decoders/filters are compiled in (codec_list.c, filter_list.c)
+#       and spdif is the only muxer (muxer_list.c).
 #   check_static.sh exports <nm> <library>...
 #       Required FFI entry points are exported (one library set at a time).
 #   check_static.sh android <readelf> <library>...
@@ -14,7 +15,7 @@ set -euo pipefail
 decoders=(truehd mlp pgssub dca eac3 libdav1d hevc)
 vfilters=(scale yadif bwdif blackdetect)
 afilters=(loudnorm silencedetect)
-exports=(avformat_open_input avcodec_send_packet swr_convert sws_scale av_codec_iterate
+exports=(avformat_open_input av_guess_format avcodec_send_packet swr_convert sws_scale av_codec_iterate
 	av_filter_iterate av_version_info mpv_create mpv_render_context_create)
 
 status=0
@@ -34,6 +35,8 @@ config)
 		grep -q "&ff_af_${f}\b" "$dir/libavfilter/filter_list.c" || fail "filter $f not enabled"
 	done
 	grep -q "_encoder" "$dir/libavcodec/codec_list.c" && fail "encoders are enabled"
+	muxers=$(grep -o 'ff_[a-z0-9_]*_muxer' "$dir/libavformat/muxer_list.c" | tr '\n' ' ' || true)
+	[ "$muxers" = "ff_spdif_muxer " ] || fail "expected only the spdif muxer, got: ${muxers:-none}"
 	echo "$(grep -c '_decoder' "$dir/libavcodec/codec_list.c") decoders," \
 		"$(grep -c '&ff_[av][fv]*_' "$dir/libavfilter/filter_list.c") filters," \
 		"$(grep -c '_demuxer' "$dir/libavformat/demuxer_list.c") demuxers enabled"

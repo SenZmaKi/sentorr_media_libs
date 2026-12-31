@@ -86,14 +86,15 @@ fetch_font_sources() {
 }
 
 # FFmpeg configure flags shared by every platform: GPL (never nonfree),
-# shared libraries, every decoder/parser/demuxer/filter, no encoders, muxers,
-# programs or avdevice.
+# shared libraries, every decoder/parser/demuxer/filter, no encoders,
+# programs or avdevice. spdif is the only muxer: mpv's audio-spdif passthrough
+# writes through it.
 FFMPEG_COMMON_ARGS=(
 	--enable-gpl --enable-version3
 	--enable-shared --disable-static --enable-pic
 	--disable-programs --disable-doc
 	--disable-avdevice --disable-indevs --disable-outdevs
-	--disable-encoders --disable-muxers
+	--disable-encoders --disable-muxers --enable-muxer=spdif
 	--enable-libdav1d
 )
 
