@@ -125,9 +125,9 @@ unset(MIMALLOC_USE_STATIC_LIBS CACHE)
 # and put on PKG_CONFIG_PATH for this configure run, so media_kit_video's
 # pkg_check_modules(mpv) finds it. scripts/update_packages.sh rewrites the
 # release tag and checksums.
-set(SENTORR_MEDIA_LIBS_TAG "v0.1.0-pre.2")
-set(SENTORR_MEDIA_LIBS_SHA256_x86_64 "f69d725b8f1e2c3d56fea2da39511a632e2e7f8d8d73d4cf1ae9c448d5881c48")
-set(SENTORR_MEDIA_LIBS_SHA256_aarch64 "b2708cc596fa6007e3a6b4f7a3b93783a4a5990ccade3bd2dccc11add78cf7a0")
+set(SENTORR_MEDIA_LIBS_TAG "v0.1.0-pre.3")
+set(SENTORR_MEDIA_LIBS_SHA256_x86_64 "a396d4e8fe978315aa3c531f4088af0c117d1e09435fe80ca8d86559fdcb683f")
+set(SENTORR_MEDIA_LIBS_SHA256_aarch64 "bfa16779cb90175ae7cbd1f4486a13374def4b708b4a65d1830823a59206c198")
 
 if(DEFINED ENV{SENTORR_MEDIA_LIBS_LINUX_PREFIX})
   set(SENTORR_MEDIA_LIBS_PREFIX "$ENV{SENTORR_MEDIA_LIBS_LINUX_PREFIX}")

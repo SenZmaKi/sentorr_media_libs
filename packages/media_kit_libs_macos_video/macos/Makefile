@@ -2,8 +2,8 @@ all: Frameworks/*.xcframework Frameworks/.symlinks
 
 # Sentorr: libmpv + shared FFmpeg from https://github.com/SenZmaKi/sentorr_media_libs.
 # scripts/update_packages.sh rewrites the release tag and checksum.
-MPV_XCFRAMEWORKS_VERSION=v0.1.0-pre.2
-MPV_XCFRAMEWORKS_SHA256SUM=ba9ae708a0c2ee1ab94658c5ff64b0942495b38625de5686bd59a702f0f3b371
+MPV_XCFRAMEWORKS_VERSION=v0.1.0-pre.3
+MPV_XCFRAMEWORKS_SHA256SUM=cab761bff541ea060506f89cfa2508b58ec10d3b1977ad7d3677ee8fa657f395
 
 .cache/xcframeworks/libmpv-xcframeworks-${MPV_XCFRAMEWORKS_VERSION}-macos-universal.tar.gz:
 	mkdir -p .cache/xcframeworks

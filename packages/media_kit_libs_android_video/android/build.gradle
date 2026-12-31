@@ -49,11 +49,11 @@ android {
 
 // Sentorr: libmpv + shared FFmpeg from https://github.com/SenZmaKi/sentorr_media_libs.
 // scripts/update_packages.sh rewrites the release tag and checksums.
-def sentorrMediaLibsTag = "v0.1.0-pre.2"
+def sentorrMediaLibsTag = "v0.1.0-pre.3"
 def sentorrMediaLibsJars = [
-    "arm64-v8a": "81f7d18a989e1ed17c26663c454d202583c8757d60d89d16fcdad02a73930b23",
-    "armeabi-v7a": "7134b48766d77afcfd44fc6e09ff066eb85936594b0966f31c8212e0c381db84",
-    "x86_64": "b90dc1e74d83f284912e8c27792ee7aa3ae7063c0b25776ac5479d62bca2c4e4",
+    "arm64-v8a": "aa24c6afe8a95fa5777b812d546c46bf4daedb3a1c6dc38d0412fe7fd44d460a",
+    "armeabi-v7a": "9ac22a4449a26284d215ec4c37d35e7fc45f9fcbdfcd747e7317f4d0869adc01",
+    "x86_64": "74e82773ec906e12114835344822bfdbb3031e4af1dee0d5d2673031ede33205",
 ]
 
 task downloadDependencies(type: Exec) {

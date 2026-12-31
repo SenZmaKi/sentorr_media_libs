@@ -65,9 +65,9 @@ endfunction()
 
 # Sentorr: libmpv + shared FFmpeg from https://github.com/SenZmaKi/sentorr_media_libs.
 # scripts/update_packages.sh rewrites the release tag and checksum.
-set(SENTORR_MEDIA_LIBS_TAG "v0.1.0-pre.2")
+set(SENTORR_MEDIA_LIBS_TAG "v0.1.0-pre.3")
 set(LIBMPV "sentorr-media-libs-windows-x86_64.zip")
-set(LIBMPV_SHA256 "f41285ee48a34beffe2dfc4d2666db490c01045e97ff75d54beb79b96d3b0c01")
+set(LIBMPV_SHA256 "6e8a0c7265e14216f556bc0506711447b32fe0cd42f29a0fd2d478b82a7ece7f")
 set(LIBMPV_URL "https://github.com/SenZmaKi/sentorr_media_libs/releases/download/${SENTORR_MEDIA_LIBS_TAG}/${LIBMPV}")
 
 set(LIBMPV_ARCHIVE "${CMAKE_BINARY_DIR}/sentorr-media-libs-${SENTORR_MEDIA_LIBS_TAG}-${LIBMPV}")
