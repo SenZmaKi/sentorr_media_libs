@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-pre.3
+
+- Android: stop waiting for a MediaCodec decoder that has made no progress for
+  3 seconds. This hung mpv, and any app thread calling it, permanently. mpv now
+  falls back to software decoding.
+- Android: finish playback when a decoder stops responding at the end of the
+  stream.
+
 ## 0.1.0-pre.2
 
 - Read OpenGL screenshots in one GPU operation for compatible frame layouts.

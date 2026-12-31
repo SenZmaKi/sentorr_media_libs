@@ -1,0 +1,122 @@
+diff --git a/libavcodec/mediacodecdec.c b/libavcodec/mediacodecdec.c
+index 0551370..22f722f 100644
+--- a/libavcodec/mediacodecdec.c
++++ b/libavcodec/mediacodecdec.c
+@@ -31,6 +31,7 @@
+ #include "libavutil/opt.h"
+ #include "libavutil/intreadwrite.h"
+ #include "libavutil/pixfmt.h"
++#include "libavutil/time.h"
+ #include "libavutil/internal.h"
+ 
+ #include "avcodec.h"
+@@ -62,6 +63,13 @@ typedef struct MediaCodecContext {
+     int operating_rate;
+ } MediaCodecContext;
+ 
++/* Give up on a codec that neither takes input nor returns output for this
++ * long. A working codec does one or the other for every frame it decodes. */
++#define STALL_TIMEOUT_US 3000000
++/* Most one retry may add, so that time during which the process was frozen or
++ * not scheduled does not count as the codec stalling. */
++#define STALL_RETRY_MAX_US 100000
++
+ static av_cold int mediacodec_decode_close(AVCodecContext *avctx)
+ {
+     MediaCodecContext *s = avctx->priv_data;
+@@ -493,6 +501,7 @@ static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+     MediaCodecContext *s = avctx->priv_data;
+     int ret;
+     ssize_t index;
++    int64_t last_retry;
+ 
+     /* In delay_flush mode, wait until the user has released or rendered
+        all retained frames. */
+@@ -508,6 +517,7 @@ static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+         return ret;
+ 
+     /* feed decoder */
++    last_retry = av_gettime_relative();
+     while (1) {
+         if (s->ctx->current_input_buffer < 0 && !s->ctx->draining) {
+             /* poll for input space */
+@@ -521,11 +531,23 @@ static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
+                  * return EAGAIN, which violate the design.
+                  */
+                 if (ff_AMediaCodec_infoTryAgainLater(s->ctx->codec, index) &&
+-                    ret == AVERROR(EAGAIN))
+-                    continue;
++                    ret == AVERROR(EAGAIN)) {
++                    int64_t now = av_gettime_relative();
++                    s->ctx->stalled_us += FFMIN(now - last_retry, STALL_RETRY_MAX_US);
++                    last_retry = now;
++                    if (s->ctx->stalled_us < STALL_TIMEOUT_US)
++                        continue;
++                    av_log(avctx, AV_LOG_ERROR,
++                           "%s took no input and returned no output for %d ms, giving up "
++                           "(%"PRIu64" frames decoded since the last flush)\n",
++                           s->ctx->codec_name, STALL_TIMEOUT_US / 1000,
++                           s->ctx->output_buffer_count);
++                    return AVERROR_EXTERNAL;
++                }
+                 return ret;
+             }
+             s->ctx->current_input_buffer = index;
++            s->ctx->stalled_us = 0;
+         }
+ 
+         /* try to flush any buffered packet data */
+diff --git a/libavcodec/mediacodecdec_common.c b/libavcodec/mediacodecdec_common.c
+index 4fe8998..f3a8084 100644
+--- a/libavcodec/mediacodecdec_common.c
++++ b/libavcodec/mediacodecdec_common.c
+@@ -85,7 +85,7 @@
+ 
+ #define INPUT_DEQUEUE_TIMEOUT_US 8000
+ #define OUTPUT_DEQUEUE_TIMEOUT_US 8000
+-#define OUTPUT_DEQUEUE_BLOCK_TIMEOUT_US 1000000
++#define OUTPUT_DEQUEUE_BLOCK_TIMEOUT_US 3000000
+ 
+ enum {
+     ENCODING_PCM_16BIT        = 0x00000002,
+@@ -740,6 +740,7 @@ static int mediacodec_dec_flush_codec(AVCodecContext *avctx, MediaCodecDecContex
+     atomic_fetch_add(&s->serial, 1);
+     atomic_init(&s->hw_buffer_count, 0);
+     s->current_input_buffer = -1;
++    s->stalled_us = 0;
+ 
+     status = ff_AMediaCodec_flush(codec);
+     if (status < 0) {
+@@ -1027,6 +1028,8 @@ int ff_mediacodec_dec_receive(AVCodecContext *avctx, MediaCodecDecContext *s,
+     }
+ 
+     index = ff_AMediaCodec_dequeueOutputBuffer(codec, &info, output_dequeue_timeout_us);
++    if (!ff_AMediaCodec_infoTryAgainLater(codec, index))
++        s->stalled_us = 0;
+     if (index >= 0) {
+         av_log(avctx, AV_LOG_TRACE, "Got output buffer %zd"
+                 " offset=%" PRIi32 " size=%" PRIi32 " ts=%" PRIi64
+@@ -1113,6 +1116,9 @@ int ff_mediacodec_dec_receive(AVCodecContext *avctx, MediaCodecDecContext *s,
+             av_log(avctx, AV_LOG_ERROR, "Failed to dequeue output buffer within %" PRIi64 "ms "
+                                         "while draining remaining frames, output will probably lack frames\n",
+                                         output_dequeue_timeout_us / 1000);
++            /* End the stream here. The caller has no more packets to send, so
++             * it would wait forever after AVERROR(EAGAIN). */
++            s->eos = 1;
+         } else {
+             av_log(avctx, AV_LOG_TRACE, "No output buffer available, try again later\n");
+         }
+diff --git a/libavcodec/mediacodecdec_common.h b/libavcodec/mediacodecdec_common.h
+index 15a3539..d81b18c 100644
+--- a/libavcodec/mediacodecdec_common.h
++++ b/libavcodec/mediacodecdec_common.h
+@@ -71,6 +71,9 @@ typedef struct MediaCodecDecContext {
+ 
+     uint64_t output_buffer_count;
+     ssize_t current_input_buffer;
++    /* Time spent waiting on the codec since it last took input or returned
++     * output, in microseconds. */
++    int64_t stalled_us;
+ 
+     bool delay_flush;
+     atomic_int serial;

@@ -50,6 +50,15 @@ deterministic `v0.42.0-<patch-count>-g<hash>` version):
   framebuffer in one call when the destination layout permits it. This removes
   repeated GPU synchronization during screenshots and credits frame sampling.
 
+[`patches/ffmpeg/`](patches/ffmpeg) is applied the same way, but only to
+Android's FFmpeg; the desktop builds use the unmodified tag:
+
+- `0001-mediacodec-stall-timeout.patch`: FFmpeg retries forever when a
+  MediaCodec decoder neither takes input nor returns output, which blocks mpv's
+  core thread and every API caller behind it. Return an error after 3 seconds
+  without progress so mpv falls back to software decoding, and end the stream
+  if the decoder stops while draining its last frames.
+
 On macOS, Swift auto-links the SDK's `libhvf.dylib`; libmpv weak-links it so it
 still loads on macOS 12.
 
